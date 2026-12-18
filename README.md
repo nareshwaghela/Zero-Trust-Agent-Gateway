@@ -18,6 +18,9 @@ A small educational Python project demonstrating a policy-enforcing gateway betw
 
 > **Scope warning:** This repository is an educational security gateway scaffold. Implemented controls improve the demo, but do not make it production-certified, independently audited, or safe to expose directly to the public internet without the deployment controls below.
 
+
+> **Illustration note:** Any companion infographic is a conceptual architecture illustration. Its sample endpoint names, request payloads, and response bodies are illustrative and are not executable examples from this repository. Use the verified `/execute` and `/health` examples in this README as the source of truth. These examples demonstrate documented gateway behavior; they are educational demonstrations, not production integrations, independent penetration-test results, or security certification.
+
 ## Requirements
 
 - Python 3.10+
