@@ -96,6 +96,137 @@ curl -X POST http://127.0.0.1:8000/execute \
 
 The `read_status` and `summarize_text` tools are allowed for the demo agent. The `delete_data` tool is deliberately registered but not allowed.
 
+## Try realistic agent scenarios
+
+The examples below use the demo token from your local `.env`. Replace the placeholder with your own value. Never paste a real production token into screenshots, issues, or public documentation.
+
+### Example 1: A permitted tool call
+
+An operations assistant asks the gateway to check a service status:
+
+```bash
+curl -X POST http://127.0.0.1:8000/execute \\
+  -H "Authorization: Bearer replace-this-with-a-long-random-secret" \\
+  -H "Content-Type: application/json" \\
+  -d '{"tool":"read_status","arguments":{}}'
+```
+
+Example response:
+
+```json
+{
+  "agent_id": "demo-agent",
+  "tool": "read_status",
+  "result": {
+    "status": "ok",
+    "message": "Demo status tool ran successfully."
+  }
+}
+```
+
+### Example 2: A permitted text summarization call
+
+A research assistant sends text to the explicitly allowed `summarize_text` tool:
+
+```bash
+curl -X POST http://127.0.0.1:8000/execute \\
+  -H "Authorization: Bearer replace-this-with-a-long-random-secret" \\
+  -H "Content-Type: application/json" \\
+  -d '{"tool":"summarize_text","arguments":{"text":"Zero-trust security checks every agent request before a tool is allowed to execute."}}'
+```
+
+Example response:
+
+```json
+{
+  "agent_id": "demo-agent",
+  "tool": "summarize_text",
+  "result": {
+    "summary": "Zero-trust security checks every agent request before a tool is allowed to execute."
+  }
+}
+```
+
+### Example 3: A valid agent tries an unauthorized tool
+
+Even with a valid token, the demo agent cannot call `delete_data` because that tool is not in its allowlist:
+
+```bash
+curl -i -X POST http://127.0.0.1:8000/execute \\
+  -H "Authorization: Bearer replace-this-with-a-long-random-secret" \\
+  -H "Content-Type: application/json" \\
+  -d '{"tool":"delete_data","arguments":{}}'
+```
+
+Expected response:
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{"detail":"Agent is not authorized to use this tool"}
+```
+
+The denial is also written to the audit store with the reason `tool_not_allowed`.
+
+### Example 4: Invalid credentials
+
+A request with a missing or incorrect bearer token is rejected before tool execution:
+
+```json
+{
+  "detail": "Invalid agent credentials"
+}
+```
+
+Expected HTTP status: `401 Unauthorized`.
+
+### Example 5: Invalid tool arguments
+
+The `summarize_text` tool requires a non-empty string. An empty value is rejected:
+
+```json
+{
+  "tool": "summarize_text",
+  "arguments": {
+    "text": "   "
+  }
+}
+```
+
+Expected HTTP status: `422 Unprocessable Entity`.
+
+### Example 6: Request flooding and oversized bodies
+
+- Exceeding the configured sliding-window allowance returns `429 Too Many Requests` and a `Retry-After` header.
+- Sending a request body larger than `MAX_REQUEST_BYTES` returns `413 Request Entity Too Large` before the endpoint processes it.
+
+For a quick local rate-limit demonstration, temporarily set `RATE_LIMIT_REQUESTS=1` and `RATE_LIMIT_WINDOW_SECONDS=60` in `.env`, restart the API, then send the same valid request twice. The first should succeed; the second should be throttled. Restore your preferred settings afterwards.
+
+## Threat scenarios at a glance
+
+![Five practical AI agent threat scenarios and gateway defenses](assets/agent-threat-scenarios.svg)
+
+| Real-world situation | Gateway behavior |
+|---|---|
+| Unknown caller or invalid token | Reject with 401 |
+| Authenticated agent requests an unapproved tool | Reject with 403 and audit the denial |
+| Invalid tool arguments | Reject with 422 |
+| Request body exceeds the configured limit | Reject with 413 |
+| Agent exceeds its request allowance | Reject with 429 |
+| Future outbound integration targets an unapproved/private destination | SSRF helper rejects the URL before the caller makes a request* |
+
+*The SSRF helper is currently a standalone, tested utility; no outbound-fetch tool is connected to it in this demo.
+
+## Where this pattern can be useful
+
+- **Customer-support agents:** restrict an assistant to reading order or ticket status; do not grant refund, deletion, or account-change tools by default.
+- **Internal operations copilots:** allow approved health/status checks while keeping restart, deployment, and destructive actions behind separate authorization.
+- **Research assistants:** allow text-processing tools while rejecting arbitrary network destinations and unapproved data-access tools.
+- **Business workflow agents:** define a narrow tool allowlist per agent and retain an audit trail of decisions.
+
+These are example deployment patterns, not integrations included in this repository. Real tools must enforce permissions in their own services too.
+
 ## Run tests
 
 Run from the project folder after activating the virtual environment:
