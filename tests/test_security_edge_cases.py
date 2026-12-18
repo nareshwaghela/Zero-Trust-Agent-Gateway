@@ -15,7 +15,9 @@ def client():
 @pytest.fixture
 def configured_client(monkeypatch, tmp_path):
     monkeypatch.setenv("AGENT_API_TOKEN", "test-secret")
-    monkeypatch.setenv("AUDIT_LOG_PATH", str(tmp_path / "audit.jsonl"))
+    log_path = tmp_path / "audit.jsonl"
+    monkeypatch.setenv("AUDIT_LOG_PATH", str(log_path))
+    monkeypatch.setattr(gateway.app.state, "audit_log_path", log_path, raising=False)
     return TestClient(gateway.app)
 
 
@@ -119,13 +121,8 @@ def test_read_status_rejects_unexpected_arguments(configured_client):
         json={"tool": "read_status", "arguments": {"unexpected": True}},
     )
     assert response.status_code == 422
-    assert read_events_path(configured_client)["decision"] == "rejected"
-
-
-def read_events_path(client):
-    # The fixture configures this deterministic path for all API tests.
-    from pathlib import Path
-    return read_events(Path(client.app.state.audit_log_path))[-1] if hasattr(client.app.state, "audit_log_path") else {}
+    event = read_events(configured_client.app.state.audit_log_path)[-1]
+    assert (event["decision"], event["reason"]) == ("rejected", "invalid_arguments")
 
 
 @pytest.mark.parametrize(
@@ -187,7 +184,8 @@ def test_tool_exception_is_recorded_with_generic_reason(configured_client, monke
         json={"tool": "read_status", "arguments": {}},
     )
     assert response.status_code == 500
-    events = read_events(configured_client.app.state.test_audit_path) if hasattr(configured_client.app.state, "test_audit_path") else []
+    event = read_events(configured_client.app.state.audit_log_path)[-1]
+    assert (event["decision"], event["reason"]) == ("error", "tool_execution_error")
     # The API response must remain generic even if the tool raises an unexpected exception.
     assert "sensitive internal detail" not in response.text
 
