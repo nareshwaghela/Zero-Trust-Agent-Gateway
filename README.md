@@ -1,5 +1,7 @@
 # Zero-Trust Security Gateway for AI Agents
 
+[![Python tests](https://github.com/nareshwaghela/Zero-Trust-Agent-Gateway/actions/workflows/python-tests.yml/badge.svg)](https://github.com/nareshwaghela/Zero-Trust-Agent-Gateway/actions/workflows/python-tests.yml)
+
 A small educational Python project demonstrating a policy-enforcing gateway between an AI agent and sensitive tools.
 
 ## Features
@@ -82,11 +84,21 @@ curl -X POST http://127.0.0.1:8000/execute \
 
 The `read_status` tool is allowed. The `delete_data` tool is deliberately not allowed.
 
-## Run tests
+## Run tests (easy check)
+
+Run these commands from the project folder after activating the virtual environment:
+
+**Windows PowerShell / Command Prompt / macOS / Linux:**
 
 ```bash
-pytest -v
+python -m pytest -v
 ```
+
+A successful run ends with a summary such as `6 passed`. If a test fails, pytest prints the failing test name and error details. No live API server or real API token is required for the automated tests.
+
+### Automatic tests on GitHub
+
+GitHub Actions automatically installs the dependencies and runs the test suite on Python 3.10, 3.11, and 3.12 whenever code is pushed to `main`, a pull request targets `main`, or the workflow is manually started. Open the **Actions** tab in this repository and select **Python tests** to see the run and its pass/fail logs. The badge at the top of this README shows the latest workflow status.
 
 ## Project structure
 
