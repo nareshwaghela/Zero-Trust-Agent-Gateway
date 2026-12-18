@@ -5,6 +5,9 @@ __pycache__/
 venv/
 .env
 audit.log
+audit.sqlite3
+audit.sqlite3-shm
+audit.sqlite3-wal
 .vscode/
 .idea/
 .DS_Store
