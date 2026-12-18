@@ -30,7 +30,7 @@ def write_audit_event(agent_id: str, tool: str, decision: str, reason: str) -> N
         log_path = Path(legacy_jsonl)
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with log_path.open("a", encoding="utf-8") as log_file:
-            log_file.write(json.dumps(event, separators=(",", ":")) + "\\n")
+            log_file.write(json.dumps(event, separators=(",", ":")) + "\n")
             log_file.flush()
             os.fsync(log_file.fileno())
         return
