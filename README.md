@@ -94,7 +94,21 @@ Run these commands from the project folder after activating the virtual environm
 python -m pytest -v
 ```
 
-A successful run ends with a summary such as `6 passed`. If a test fails, pytest prints the failing test name and error details. No live API server or real API token is required for the automated tests.
+A successful run ends with a green pytest summary showing the number of passed tests. If a test fails, pytest prints the failing test name and error details. No live API server or real API token is required for the automated tests.
+
+### Security regression coverage
+
+The test suite includes dedicated edge-case checks for:
+- Missing, empty, incorrect, and case-mismatched bearer tokens.
+- Malformed authorization headers and unauthenticated requests.
+- Exact tool allowlisting (including wildcard and case-sensitivity checks).
+- Invalid request shapes, empty/oversized tool names, and malformed arguments.
+- Unknown tools, denied execution, and audit decisions.
+- Empty, whitespace-only, wrong-type, and oversized text input.
+- Generic error responses when a tool raises an unexpected exception.
+- Public health-check behavior.
+
+These are automated regression tests, not a penetration test or proof of production security. They validate the current demo's defined behavior and help catch regressions as the code changes.
 
 ### Automatic tests on GitHub
 
