@@ -282,6 +282,8 @@ zero-trust-agent-gateway/
 
 The diagram below shows the request path, enforcement points, and audit outcome. Requests that fail a check are rejected and the decision is recorded.
 
+![Zero-Trust Agent Gateway architecture infographic](assets/zero-trust-agent-security-gateway.svg)
+
 ![Zero-Trust Agent Gateway security flow](assets/zero-trust-security-flow.svg)
 
 1. Enforce the HTTP request-body size limit before FastAPI parses the request.
