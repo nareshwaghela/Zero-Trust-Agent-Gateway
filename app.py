@@ -2,19 +2,89 @@ from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
+import json
+import os
 
 from audit import write_audit_event
 from security import authenticate_agent, authorize_tool
+from security_controls import SlidingWindowRateLimiter
 
 load_dotenv()
 
 app = FastAPI(
     title="Zero-Trust AI Agent Gateway",
-    description="Educational authentication, authorization, validation, and audit logging demo.",
-    version="1.0.0",
+    description="Educational authentication, authorization, validation, rate limiting, and audit logging demo.",
+    version="1.1.0",
 )
 
 bearer_scheme = HTTPBearer(auto_error=False)
+rate_limiter = SlidingWindowRateLimiter()
+MAX_REQUEST_BYTES = int(os.getenv("MAX_REQUEST_BYTES", "16384"))
+
+
+class RequestSizeLimitMiddleware:
+    """ASGI middleware enforcing actual request-body bytes, including chunked bodies."""
+    def __init__(self, application, max_bytes: int):
+        if max_bytes < 1:
+            raise ValueError("MAX_REQUEST_BYTES must be positive")
+        self.application = application
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.application(scope, receive, send)
+            return
+
+        raw_length = dict(scope.get("headers", [])).get(b"content-length")
+        if raw_length:
+            try:
+                if int(raw_length) > self.max_bytes:
+                    await self._respond(send, 413, "Request body too large")
+                    return
+            except ValueError:
+                await self._respond(send, 400, "Invalid request body")
+                return
+
+        # Buffer before dispatch. This also enforces the limit when Content-Length
+        # is absent and the client streams the body in multiple ASGI messages.
+        body = bytearray()
+        more_body = True
+        while more_body:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            body.extend(message.get("body", b""))
+            if len(body) > self.max_bytes:
+                await self._respond(send, 413, "Request body too large")
+                return
+            more_body = message.get("more_body", False)
+
+        sent = False
+        async def replay_receive():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            return {"type": "http.disconnect"}
+
+        await self.application(scope, replay_receive, send)
+
+    async def _respond(self, send, code: int, detail: str):
+        body = json.dumps({"detail": detail}).encode("utf-8")
+        await send({
+            "type": "http.response.start",
+            "status": code,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode("ascii")),
+            ],
+        })
+        await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(RequestSizeLimitMiddleware, max_bytes=MAX_REQUEST_BYTES)
 
 
 class ExecuteRequest(BaseModel):
@@ -80,6 +150,14 @@ def execute_tool(
     request: ExecuteRequest,
     agent: AgentIdentity = Depends(get_agent),
 ):
+    if not rate_limiter.allow(agent.agent_id):
+        write_audit_event(agent.agent_id, request.tool, "throttled", "rate_limit_exceeded")
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded",
+            headers={"Retry-After": os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60")},
+        )
+
     if not authorize_tool(agent.allowed_tools, request.tool):
         write_audit_event(agent.agent_id, request.tool, "denied", "tool_not_allowed")
         raise HTTPException(
