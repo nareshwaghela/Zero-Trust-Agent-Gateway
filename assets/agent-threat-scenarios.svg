@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" role="img" aria-labelledby="title desc">
+<title id="title">AI agent security scenarios blocked by a zero-trust gateway</title>
+<desc id="desc">Five example risks: stolen token, unauthorized destructive tool, oversized request, request flooding, and server-side request forgery. The gateway applies authentication, allowlisting, request limits, rate limits, and outbound URL validation.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#0f172a" flood-opacity=".09"/></filter>
+ <style>
+ .h{font:700 34px Inter,Arial,sans-serif;fill:#0f172a}.s{font:16px Inter,Arial,sans-serif;fill:#475569}
+ .card{fill:#fff;stroke:#cbd5e1;stroke-width:2;rx:20;filter:url(#shadow)}
+ .num{font:700 14px Inter,Arial,sans-serif;fill:#1d4ed8;letter-spacing:1px}
+ .t{font:700 20px Inter,Arial,sans-serif;fill:#0f172a}
+ .d{font:15px Inter,Arial,sans-serif;fill:#475569}
+ .tag{font:700 13px Inter,Arial,sans-serif;fill:#9f1239}
+ </style>
+</defs>
+<rect width="1400" height="820" rx="28" fill="url(#bg)"/>
+<text x="70" y="76" class="h">Five AI-agent risks. Five enforcement examples.</text>
+<text x="70" y="108" class="s">A practical view of what the gateway checks before a tool can run.</text>
+
+<g transform="translate(70 160)">
+ <rect class="card" width="390" height="225"/>
+ <text x="28" y="42" class="num">SCENARIO 01</text>
+ <text x="28" y="82" class="t">Stolen or invalid token</text>
+ <text x="28" y="122" class="d">An unknown caller tries to invoke</text><text x="28" y="147" class="d">a tool without valid credentials.</text>
+ <rect x="28" y="174" width="130" height="30" rx="15" fill="#fff1f2"/><text x="93" y="194" class="tag" text-anchor="middle">401 REJECTED</text>
+ <text x="180" y="194" class="d">Bearer authentication</text>
+</g>
+<g transform="translate(505 160)">
+ <rect class="card" width="390" height="225"/>
+ <text x="28" y="42" class="num">SCENARIO 02</text>
+ <text x="28" y="82" class="t">Unauthorized destructive tool</text>
+ <text x="28" y="122" class="d">A valid demo agent requests</text><text x="28" y="147" class="d">delete_data, which is not allowlisted.</text>
+ <rect x="28" y="174" width="130" height="30" rx="15" fill="#fff1f2"/><text x="93" y="194" class="tag" text-anchor="middle">403 REJECTED</text>
+ <text x="180" y="194" class="d">Exact tool allowlist</text>
+</g>
+<g transform="translate(940 160)">
+ <rect class="card" width="390" height="225"/>
+ <text x="28" y="42" class="num">SCENARIO 03</text>
+ <text x="28" y="82" class="t">Oversized request payload</text>
+ <text x="28" y="122" class="d">A client sends a body larger than</text><text x="28" y="147" class="d">the configured 16 KiB request limit.</text>
+ <rect x="28" y="174" width="130" height="30" rx="15" fill="#fff1f2"/><text x="93" y="194" class="tag" text-anchor="middle">413 REJECTED</text>
+ <text x="180" y="194" class="d">Body-size middleware</text>
+</g>
+<g transform="translate(285 435)">
+ <rect class="card" width="390" height="225"/>
+ <text x="28" y="42" class="num">SCENARIO 04</text>
+ <text x="28" y="82" class="t">Repeated request flooding</text>
+ <text x="28" y="122" class="d">An agent exceeds the configured</text><text x="28" y="147" class="d">sliding-window request allowance.</text>
+ <rect x="28" y="174" width="130" height="30" rx="15" fill="#fff1f2"/><text x="93" y="194" class="tag" text-anchor="middle">429 REJECTED</text>
+ <text x="180" y="194" class="d">Rate limiter</text>
+</g>
+<g transform="translate(720 435)">
+ <rect class="card" width="390" height="225"/>
+ <text x="28" y="42" class="num">SCENARIO 05</text>
+ <text x="28" y="82" class="t">Unsafe outbound destination</text>
+ <text x="28" y="122" class="d">A future tool tries an unapproved URL</text><text x="28" y="147" class="d">or a hostname resolving to a private IP.</text>
+ <rect x="28" y="174" width="130" height="30" rx="15" fill="#fff1f2"/><text x="93" y="194" class="tag" text-anchor="middle">BLOCKED</text>
+ <text x="180" y="194" class="d">SSRF validation helper*</text>
+</g>
+<text x="70" y="735" class="s">* The SSRF helper is tested but is not wired to an outbound-fetch tool in this demo.</text>
+<text x="1330" y="780" font-family="Inter,Arial" font-size="12" fill="#64748b" text-anchor="end">Illustrative scenarios · not a penetration-test report</text>
+</svg>
